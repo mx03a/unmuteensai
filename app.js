@@ -6,9 +6,16 @@ const status = document.getElementById("conversationStatus");
 const panel = document.getElementById("personalityPanel");
 const backdrop = document.getElementById("backdrop");
 const sidebar = document.querySelector(".sidebar");
+const conversationList = document.getElementById("conversationList");
+const conversationSearch = document.getElementById("conversationSearch");
+const conversationSort = document.getElementById("conversationSort");
+const attachmentInput = document.getElementById("attachmentInput");
+const interactionNotice = document.getElementById("interactionNotice");
 
 let personality = "Grounded";
 let topic = "School";
+let selectedAttachment = null;
+let noticeTimeout;
 
 const topicPrompts = {
   School: "What’s been going on at school lately?",
@@ -20,13 +27,17 @@ const topicPrompts = {
   "Something else": "What would feel helpful to talk about?"
 };
 
+const conversationHistory = new Map([
+  ["School", [{ sender: "assistant", text: "Hey. I’m here to listen, no judgment and no pressure.\n\nWhat’s been going on at school lately?" }]]
+]);
+
 function escapeHtml(value) {
   const element = document.createElement("span");
   element.textContent = value;
   return element.innerHTML;
 }
 
-function addMessage(text, sender) {
+function renderMessage(text, sender) {
   const row = document.createElement("div");
   row.className = `message-row ${sender}`;
 
@@ -46,6 +57,46 @@ function addMessage(text, sender) {
   }
   messages.appendChild(row);
   messages.scrollTop = messages.scrollHeight;
+}
+
+function updateConversationPreview(text, conversationTopic = topic) {
+  const button = Array.from(conversationList.querySelectorAll(".topic"))
+    .find((item) => item.dataset.topic === conversationTopic);
+  if (!button) return;
+  button.dataset.preview = text;
+  button.dataset.order = String(Date.now());
+  button.querySelector(".conversation-copy small").textContent = text;
+  button.querySelector("time").textContent = "Now";
+  sortConversations();
+}
+
+function addMessage(text, sender) {
+  const history = conversationHistory.get(topic) ?? [];
+  history.push({ text, sender });
+  conversationHistory.set(topic, history);
+  renderMessage(text, sender);
+  updateConversationPreview(text);
+}
+
+function renderConversation() {
+  messages.querySelectorAll(".message-row").forEach((row) => row.remove());
+  const history = conversationHistory.get(topic) ?? [];
+  history.forEach(({ text, sender }) => renderMessage(text, sender));
+}
+
+function sortConversations() {
+  const buttons = Array.from(conversationList.querySelectorAll(".topic"));
+  buttons.sort((a, b) => conversationSort.value === "az"
+    ? a.dataset.topic.localeCompare(b.dataset.topic)
+    : Number(b.dataset.order ?? 0) - Number(a.dataset.order ?? 0));
+  buttons.forEach((button) => conversationList.appendChild(button));
+}
+
+function showNotice(message) {
+  interactionNotice.textContent = message;
+  interactionNotice.classList.add("visible");
+  window.clearTimeout(noticeTimeout);
+  noticeTimeout = window.setTimeout(() => interactionNotice.classList.remove("visible"), 2600);
 }
 
 function addTyping() {
@@ -99,18 +150,31 @@ function makeReply(text) {
 }
 
 form.addEventListener("submit", (event) => {
-  event.preventEventDefault?.();
   event.preventDefault();
-  const text = input.value.trim();
+  const typedMessage = input.value.trim();
+  const text = [typedMessage, selectedAttachment && `📎 ${selectedAttachment.name}`]
+    .filter(Boolean)
+    .join("\n");
   if (!text) return;
 
   addMessage(text, "user");
+  const replyTopic = topic;
+  const reply = makeReply(typedMessage || "I attached a file");
   input.value = "";
   input.style.height = "40px";
+  selectedAttachment = null;
+  attachmentInput.value = "";
   const typing = addTyping();
   window.setTimeout(() => {
     typing.remove();
-    addMessage(makeReply(text), "assistant");
+    if (topic === replyTopic) {
+      addMessage(reply, "assistant");
+    } else {
+      const history = conversationHistory.get(replyTopic) ?? [];
+      history.push({ text: reply, sender: "assistant" });
+      conversationHistory.set(replyTopic, history);
+      updateConversationPreview(reply, replyTopic);
+    }
   }, 650);
 });
 
@@ -133,18 +197,61 @@ document.querySelectorAll(".topic").forEach((button) => {
     topic = button.dataset.topic;
     title.textContent = topic;
     status.textContent = "Your support companion";
-    addMessage(topicPrompts[topic], "assistant");
+    if (!conversationHistory.has(topic)) {
+      conversationHistory.set(topic, [{ text: topicPrompts[topic], sender: "assistant" }]);
+    }
+    renderConversation();
     sidebar.classList.remove("open");
     backdrop.classList.remove("open");
   });
 });
 
 document.getElementById("newChat").addEventListener("click", () => {
-  messages.querySelectorAll(".message-row").forEach((row) => row.remove());
-  addMessage(topicPrompts[topic], "assistant");
+  conversationHistory.set(topic, [{ text: topicPrompts[topic], sender: "assistant" }]);
+  renderConversation();
+  updateConversationPreview(topicPrompts[topic]);
   sidebar.classList.remove("open");
   backdrop.classList.remove("open");
 });
+
+document.querySelector(".add-button").addEventListener("click", () => attachmentInput.click());
+attachmentInput.addEventListener("change", () => {
+  selectedAttachment = attachmentInput.files?.[0] ?? null;
+  if (selectedAttachment) showNotice(`Attached ${selectedAttachment.name}`);
+});
+
+document.getElementById("emojiButton").addEventListener("click", () => {
+  const emoji = "🙂";
+  const start = input.selectionStart;
+  const end = input.selectionEnd;
+  input.value = `${input.value.slice(0, start)}${emoji}${input.value.slice(end)}`;
+  input.focus();
+  input.setSelectionRange(start + emoji.length, start + emoji.length);
+  input.dispatchEvent(new Event("input"));
+});
+
+document.getElementById("viewProfile").addEventListener("click", openPanel);
+document.getElementById("videoCallButton").addEventListener("click", () => {
+  showNotice("Video calls aren’t available in this preview.");
+});
+document.getElementById("voiceCallButton").addEventListener("click", () => {
+  showNotice("Voice calls aren’t available in this preview.");
+});
+
+conversationSearch.addEventListener("input", () => {
+  const query = conversationSearch.value.trim().toLowerCase();
+  conversationList.querySelectorAll(".topic").forEach((button) => {
+    button.hidden = !`${button.dataset.topic} ${button.dataset.preview}`.toLowerCase().includes(query);
+  });
+});
+
+conversationSort.addEventListener("change", sortConversations);
+
+conversationList.querySelectorAll(".topic").forEach((button, index) => {
+  button.dataset.order = String(1000 - index);
+});
+sortConversations();
+renderConversation();
 
 function openPanel() {
   panel.classList.add("open");
