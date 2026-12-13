@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f4ef" />
+    <title>unmuteensai - a safe place to talk</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%2374775a'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Georgia' font-size='40' font-weight='700' fill='white'%3Eu%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#" aria-label="Unmute home">
+          <span class="brand-mark">u</span>
+          <span>unmuteensai</span>
+        </a>
+
+        <button class="new-chat" id="newChat">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>New chat</span>
+        </button>
+
+        <nav class="topic-nav" aria-label="Conversation topics">
+          <p class="nav-label">Topics</p>
+          <button class="topic active" data-topic="School">
+            <span class="topic-icon lavender">Aa</span>
+            <span>School</span>
+          </button>
+          <button class="topic" data-topic="Friends">
+            <span class="topic-icon peach">
+              <svg viewBox="0 0 24 24"><path d="M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm8 1a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 19v-2c0-2.2 2.2-4 5-4s5 1.8 5 4v2m1-5c3 0 5 1.8 5 4v1"/></svg>
+            </span>
+            <span>Friends</span>
+          </button>
+          <button class="topic" data-topic="Relationships">
+            <span class="topic-icon pink">
+              <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+            </span>
+            <span>Relationships</span>
+          </button>
+          <button class="topic" data-topic="Sports">
+            <span class="topic-icon yellow">
+              <svg viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-18c2 2.4 3 5.4 3 9s-1 6.6-3 9m0-18c-2 2.4-3 5.4-3 9s1 6.6 3 9M3.6 9h16.8M3.6 15h16.8"/></svg>
+            </span>
+            <span>Sports</span>
+          </button>
+          <button class="topic" data-topic="Homework">
+            <span class="topic-icon mint">
+              <svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 7h8M8 11h8M8 15h5"/></svg>
+            </span>
+            <span>Homework</span>
+          </button>
+          <button class="topic" data-topic="Music">
+            <span class="topic-icon blue">
+              <svg viewBox="0 0 24 24"><path d="M9 18V5l10-2v13M9 9l10-2M6 18a3 3 0 1 0 6 0 3 3 0 0 0-6 0Zm10-2a3 3 0 1 0 6 0 3 3 0 0 0-6 0Z"/></svg>
+            </span>
+            <span>Music</span>
+          </button>
+          <button class="topic" data-topic="Something else">
+            <span class="topic-icon gray">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 3.1 2.4c-.7.3-.7.8-.7 1.6M12 16.5v.1"/></svg>
+            </span>
+            <span>Something else</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <button class="profile" id="profileButton">
+            <span class="avatar">?</span>
+            <span class="profile-copy">
+              <strong>Anonymous</strong>
+              <small>Private by default</small>
+            </span>
+            <svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+      </aside>
+
+      <main class="chat">
+        <header class="chat-header">
+          <button class="mobile-menu" id="mobileMenu" aria-label="Open menu">
+            <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <div class="chat-title">
+            <span class="status-dot"></span>
+            <div>
+              <h1 id="conversationTitle">School</h1>
+              <p id="conversationStatus">Your support companion</p>
+            </div>
+          </div>
+          <button class="personality-button" id="personalityButton">
+            <span class="personality-orb" id="personalityOrb">G</span>
+            <span id="personalityName">Grounded</span>
+            <svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>
+          </button>
+        </header>
+
+        <section class="messages" id="messages" aria-live="polite">
+          <div class="day-divider"><span>Today</span></div>
+          <div class="message-row assistant">
+            <div class="assistant-avatar">u</div>
+            <div class="bubble-wrap">
+              <div class="bubble">
+                <p>Hey. I’m here to listen, no judgment and no pressure.</p>
+                <p>What’s been going on at school lately?</p>
+              </div>
+              <time>Now</time>
+            </div>
+          </div>
+        </section>
+
+        <footer class="composer">
+          <div class="safety-note">
+            <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+            <span>Private in this prototype · For a crisis, contact local emergency services</span>
+          </div>
+          <form id="chatForm">
+            <button type="button" class="add-button" aria-label="Add attachment">
+              <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <textarea id="messageInput" rows="1" maxlength="1000" placeholder="Write what’s on your mind…"></textarea>
+            <button type="submit" class="send-button" id="sendButton" aria-label="Send message">
+              <svg viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/></svg>
+            </button>
+          </form>
+        </footer>
+      </main>
+    </div>
+
+    <div class="backdrop" id="backdrop"></div>
+    <section class="personality-panel" id="personalityPanel" aria-labelledby="personalityTitle">
+      <div class="panel-header">
+        <div>
+          <p>Choose your vibe</p>
+          <h2 id="personalityTitle">Support style</h2>
+        </div>
+        <button class="close-panel" id="closePanel" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="personality-list">
+        <button class="personality-card active" data-personality="Grounded" data-letter="G">
+          <span class="card-orb grounded">G</span>
+          <span class="card-copy"><strong>Grounded</strong><small>Calm, clear, and practical</small></span>
+          <span class="check"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span>
+        </button>
+        <button class="personality-card" data-personality="Emotional" data-letter="E">
+          <span class="card-orb emotional">E</span>
+          <span class="card-copy"><strong>Emotional</strong><small>Warm, validating, and expressive</small></span>
+          <span class="check"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span>
+        </button>
+        <button class="personality-card" data-personality="Straightforward" data-letter="S">
+          <span class="card-orb direct">S</span>
+          <span class="card-copy"><strong>Straightforward</strong><small>Honest, direct, and action-focused</small></span>
+          <span class="check"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span>
+        </button>
+        <button class="personality-card" data-personality="Encouraging" data-letter="C">
+          <span class="card-orb encouraging">C</span>
+          <span class="card-copy"><strong>Encouraging</strong><small>Positive, steady, and confidence-building</small></span>
+          <span class="check"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span>
+        </button>
+      </div>
+    </section>
+
+    <script src="app.js"></script>
+  </body>
+</html>
