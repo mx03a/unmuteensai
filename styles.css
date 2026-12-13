@@ -139,6 +139,9 @@ button { color: inherit; }
 .conversation-copy strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .conversation-copy small { overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .topic time { align-self: flex-start; padding-top: 3px; color: #93939b; font-size: 9px; white-space: nowrap; }
+.topic-icon { position: relative; }
+.topic-icon::after { position: absolute; right: 0; bottom: 0; width: 10px; height: 10px; border: 2px solid var(--sidebar); border-radius: 50%; background: #a7a7af; content: ""; }
+.topic.active .topic-icon::after { border-color: #fff; background: #34c759; }
 
 .sidebar-footer { margin-top: auto; padding-top: 12px; }
 .profile {
@@ -199,6 +202,10 @@ button { color: inherit; }
   font-weight: 700;
 }
 .personality-button:hover { border-color: #c7c7cf; }
+.language-control { margin-left: auto; }
+.language-control select { max-width: 128px; height: 36px; padding: 0 9px; border: 1px solid var(--line); border-radius: 18px; background: #fff; color: var(--ink); font: inherit; font-size: 11px; }
+.language-control select:focus-visible { outline: 2px solid #8ebdf2; outline-offset: 2px; }
+.personality-button { margin-left: 8px; }
 .personality-orb {
   display: grid;
   width: 28px;
@@ -496,6 +503,8 @@ button { color: inherit; }
   .safety-note span { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .personality-button { width: 40px; padding: 6px; }
   .personality-button > span:nth-child(2), .personality-button svg { display: none; }
+  .language-control { margin-left: auto; }
+  .language-control select { max-width: 106px; height: 34px; padding: 0 7px; font-size: 10px; }
 }
 
 @media (min-width: 761px) and (max-width: 1050px) {

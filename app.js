@@ -6,6 +6,7 @@ const status = document.getElementById("conversationStatus");
 const panel = document.getElementById("personalityPanel");
 const backdrop = document.getElementById("backdrop");
 const sidebar = document.querySelector(".sidebar");
+const languageSelect = document.getElementById("languageSelect");
 const chatContainer = document.querySelector(".chat");
 const conversationList = document.getElementById("conversationList");
 const conversationSearch = document.getElementById("conversationSearch");
@@ -21,6 +22,7 @@ const genreSelect = document.getElementById("genreSelect");
 const musicResults = document.getElementById("musicResults");
 
 let personality = "Grounded";
+let language = languageSelect.value;
 let topic = "School";
 let selectedAttachment = null;
 let noticeTimeout;
@@ -65,6 +67,90 @@ const musicTracks = [
   { title: "Rivers and Roads", artist: "The Head and the Heart", genre: "Acoustic", moods: ["reflective"], reason: "A heartfelt song for letting a feeling land." },
   { title: "Keep Your Head Up", artist: "Ben Howard", genre: "Acoustic", moods: ["lift", "reflective"], reason: "Gentle encouragement with a sing-along feel." }
 ];
+
+const localizedReplies = {
+  ko: {
+    crisis: "정말 힘든 일을 겪고 있는 것 같아. 말해줘서 고마워. 지금 스스로를 다치게 할 것 같거나 당장 위험하다면, 믿을 수 있는 어른 곁으로 가서 지역 응급 서비스나 위기 상담 전화에 연락해 줘. 지금 안전한 곳에 있어?",
+    distress: {
+      Grounded: "아, 그걸 혼자 감당하느라 정말 버거웠겠다. 오늘 무슨 일이 있었는지 말해줄래?",
+      Emotional: "정말 마음 아팠겠다. 말해줘서 고마워. 여기서는 괜찮은 척하지 않아도 돼.",
+      Straightforward: "이렇게 힘든 상황이라니 속상하다. 지금은 털어놓고 싶어, 아니면 다음에 할 일을 같이 정리해 볼까?",
+      Encouraging: "와, 정말 많은 걸 견디고 있네. 한 번에 다 해결하지 않아도 돼. 지금 조금이라도 도움이 될 만한 게 있을까?"
+    },
+    school: {
+      Grounded: "학교 일은 금방 쌓일 수 있지. 오늘 계속 마음에 남는 일이 뭐였어?",
+      Emotional: "정말 답답했겠다. 너한테 조금 더 도움이 필요했을 것 같아. 어떤 부분이 제일 속상해?",
+      Straightforward: "스트레스가 크겠다. 먼저 해결해야 할 일정이나 상황이 뭐야?",
+      Encouraging: "지금 크게 느껴지는 게 당연해. 하나씩 해보자—가장 먼저 떠오르는 게 뭐야?"
+    },
+    friends: {
+      Grounded: "친구 문제는 금방 복잡해질 수 있어. 너희 사이에 무슨 일이 있었어?",
+      Emotional: "친구에게 그런 일을 겪으면 정말 속상하지. 무슨 말을 들었거나 어떤 일이 있었는지 얘기해 줄래?",
+      Straightforward: "상황이 복잡하겠다. 다음에 어떻게 되길 바라며, 네가 지금 할 수 있는 건 뭐야?",
+      Encouraging: "친구 사이가 흔들리면 모든 걸 다시 생각하게 되지. 그렇게 느끼는 건 당연해—무슨 일이 있었어?"
+    },
+    general: {
+      Grounded: "네 얘기 듣고 있어. 지금 머릿속에서 가장 크게 자리 잡은 게 뭐야?",
+      Emotional: "나를 믿고 말해줘서 고마워. 완벽하게 설명하지 않아도 돼—편한 데서부터 시작하자.",
+      Straightforward: "좋아, 같이 하나씩 풀어보자. 처음에 무슨 일이 있었어?",
+      Encouraging: "말해줘서 고마워. 작은 한 걸음도 의미 있어—지금 조금이라도 편해지려면 뭐가 도움이 될까?"
+    }
+  },
+  ja: {
+    crisis: "本当に大変な思いをしているんだね。話してくれてありがとう。自分を傷つけそうだったり、今すぐ危険があったりするなら、信頼できる大人のそばに行って、地域の緊急窓口や危機相談窓口に連絡してね。今、安全な場所にいる？",
+    distress: {
+      Grounded: "ひとりで抱えるにはかなり重かったね。今日、何があったのか話してくれる？",
+      Emotional: "本当につらかったね。話してくれてありがとう。ここでは平気なふりをしなくていいよ。",
+      Straightforward: "そこまでしんどいのはつらいね。まず話を聞いてほしい？それとも次にできることを一緒に考える？",
+      Encouraging: "それは大変だったね。一度に全部解決しなくて大丈夫。今、少しでも助けになりそうなことはある？"
+    },
+    school: {
+      Grounded: "学校のことって、すぐ積み重なるよね。今日ずっと気になっていることは何？",
+      Emotional: "それは悔しかったね。もっと支えてほしかったよね。何がいちばん引っかかってる？",
+      Straightforward: "ストレスが大きそうだね。まず対応が必要な予定や問題は何？",
+      Encouraging: "今それが大きく感じるのも無理ないよ。一つずつで大丈夫—まず何が思い浮かぶ？"
+    },
+    friends: {
+      Grounded: "友達のことって、すぐ複雑になるよね。二人の間で何があったの？",
+      Emotional: "友達にそんなことをされたら傷つくよね。何を言われたのか、何があったのか話してみる？",
+      Straightforward: "ややこしい状況だね。どうなってほしい？今、自分でできることは何だろう？",
+      Encouraging: "友達関係が揺らぐと、何もかも不安になるよね。そう感じるのは自然だよ—何があった？"
+    },
+    general: {
+      Grounded: "ちゃんと聞いてるよ。今、頭の中でいちばん大きくなっていることは何？",
+      Emotional: "話してくれてありがとう。うまく説明しなくても大丈夫—話しやすいところからでいいよ。",
+      Straightforward: "一緒に整理してみよう。まず何があったの？",
+      Encouraging: "話してくれてうれしいよ。小さな一歩でも大切だよ—今、少し楽になるには何が役立ちそう？"
+    }
+  },
+  zh: {
+    crisis: "听起来你正在经历很难熬的事情，谢谢你愿意告诉我。如果你觉得自己可能会伤害自己，或正处于紧急危险中，请立刻去找一位你信任的大人，并联系当地急救服务或危机热线。你现在在安全的地方吗？",
+    distress: {
+      Grounded: "一个人扛着这些一定很不容易。愿意说说今天发生了什么吗？",
+      Emotional: "这真的很让人难受。谢谢你告诉我，在这里你不用假装自己没事。",
+      Straightforward: "听起来你现在真的很难受。你想先倾诉一下，还是一起想想下一步怎么做？",
+      Encouraging: "哎，这确实是很多事。你不用一次解决所有问题。现在有什么小事能让你稍微好受一点吗？"
+    },
+    school: {
+      Grounded: "学校的事很容易一件接一件。今天有什么事一直留在你心里？",
+      Emotional: "那一定很让人沮丧。你本来值得多一些支持——最让你难受的是哪一部分？",
+      Straightforward: "听起来压力不小。眼下最需要处理的截止日期或情况是什么？",
+      Encouraging: "你现在觉得事情很大，这很正常。我们可以一步一步来——你最先想到的是什么？"
+    },
+    friends: {
+      Grounded: "朋友之间的事很容易变复杂。你们之间发生什么了？",
+      Emotional: "朋友这样对你，真的会很受伤。愿意告诉我对方说了什么或做了什么吗？",
+      Straightforward: "听起来挺棘手的。你希望接下来怎样？现在有什么是你能决定的？",
+      Encouraging: "友情有波动时，很容易开始怀疑一切。你有这样的感受很正常——发生什么了？"
+    },
+    general: {
+      Grounded: "我在听。现在最占据你思绪的是什么？",
+      Emotional: "谢谢你愿意相信我。你不需要组织好语言，从最容易说的地方开始就好。",
+      Straightforward: "我们一起理一理。最开始发生了什么？",
+      Encouraging: "很高兴你愿意说出来。再小的一步也很重要——现在有什么能让你轻松一点？"
+    }
+  }
+};
 
 function escapeHtml(value) {
   const element = document.createElement("span");
@@ -134,6 +220,15 @@ function showNotice(message) {
   noticeTimeout = window.setTimeout(() => interactionNotice.classList.remove("visible"), 2600);
 }
 
+function getReplyCategory(text) {
+  const lower = text.toLowerCase();
+  if (/\b(suicide|kill myself|hurt myself|self-harm|end my life)\b|자살|죽고\s?싶|자해|自殺|死にたい|自分を傷つけ|自杀|想死|自残|伤害自己/.test(lower)) return "crisis";
+  if (/\b(sad|depressed|anxiety|worried|panic|lonely|overwhelmed)\b|슬프|우울|불안|걱정|공황|외롭|벅차|悲し|落ち込|不安|心配|寂し|孤独|つら|难过|抑郁|焦虑|担心|恐慌|孤独|压力大/.test(lower)) return "distress";
+  if (/\b(school|teacher|class|grade|exam|test|homework)\b|학교|선생님|수업|시험|숙제|성적|学校|先生|授業|試験|宿題|成績|老师|课堂|考试|作业|成绩/.test(lower)) return "school";
+  if (/\b(friend|friends|friendship)\b|친구|우정|友達|友情|友人|朋友/.test(lower)) return "friends";
+  return "general";
+}
+
 function addTyping() {
   const row = document.createElement("div");
   row.className = "message-row assistant typing";
@@ -144,6 +239,12 @@ function addTyping() {
 }
 
 function makeReply(text) {
+  if (language !== "en") {
+    const category = getReplyCategory(text);
+    if (category === "crisis") return localizedReplies[language].crisis;
+    return localizedReplies[language][category][personality];
+  }
+
   const lower = text.toLowerCase();
   if (/\b(suicide|kill myself|hurt myself|self-harm|end my life)\b/.test(lower)) {
     return "That sounds really heavy, and I’m glad you told me. If you feel like you might hurt yourself or you’re in immediate danger, please get near a trusted adult now and contact local emergency services or a crisis line. Are you somewhere safe right now?";
@@ -235,6 +336,25 @@ musicTab.addEventListener("click", () => switchView("music"));
 musicForm.addEventListener("submit", (event) => {
   event.preventDefault();
   showMusicRecommendations(moodInput.value.trim(), genreSelect.value);
+});
+
+const replyPlaceholders = {
+  en: "Write what’s on your mind…",
+  ko: "마음속 이야기를 적어 보세요…",
+  ja: "今の気持ちを書いてください…",
+  zh: "写下你现在的想法…"
+};
+const languageNotices = {
+  en: "I’ll reply in English.",
+  ko: "한국어로 답할게요.",
+  ja: "日本語で返信するね。",
+  zh: "我会用中文回复。"
+};
+
+languageSelect.addEventListener("change", () => {
+  language = languageSelect.value;
+  input.placeholder = replyPlaceholders[language];
+  showNotice(languageNotices[language]);
 });
 
 form.addEventListener("submit", (event) => {
