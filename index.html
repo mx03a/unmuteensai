@@ -94,8 +94,46 @@
           </button>
         </header>
 
+        <div class="chat-tabs" role="group" aria-label="Choose a view">
+          <button type="button" class="chat-tab active" id="chatTab" aria-pressed="true" aria-controls="messages">Chat</button>
+          <button type="button" class="chat-tab" id="musicTab" aria-pressed="false" aria-controls="musicView">Music finder</button>
+        </div>
+
         <section class="messages" id="messages" aria-live="polite">
           <div class="day-divider"><span>Today</span></div>
+        </section>
+
+        <section class="music-view" id="musicView" aria-labelledby="musicTitle" hidden>
+          <div class="music-intro">
+            <span class="music-eyebrow">A little soundtrack for right now</span>
+            <h2 id="musicTitle">Find music for your mood</h2>
+            <p>Tell us how you’re feeling and pick a genre. We’ll find a few tracks to try.</p>
+          </div>
+          <form class="music-form" id="musicForm">
+            <label>
+              <span>How are you feeling?</span>
+              <input id="moodInput" name="mood" maxlength="60" placeholder="e.g. stressed, hopeful, focused…" required />
+            </label>
+            <label>
+              <span>What genre do you want?</span>
+              <select id="genreSelect" name="genre" required>
+                <option value="" selected disabled>Choose a genre</option>
+                <option>Acoustic</option>
+                <option>Electronic</option>
+                <option>Hip-hop</option>
+                <option>Indie</option>
+                <option>Lo-fi</option>
+                <option>Pop</option>
+                <option>R&amp;B</option>
+                <option>Rock</option>
+              </select>
+            </label>
+            <button type="submit" class="music-submit">Find music</button>
+          </form>
+          <p class="music-note">These are quick suggestions, not a streaming service. Your mood stays on this page.</p>
+          <div class="music-results" id="musicResults" aria-live="polite">
+            <p class="music-empty">Your recommendations will show up here.</p>
+          </div>
         </section>
 
         <footer class="composer">
