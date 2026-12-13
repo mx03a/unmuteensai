@@ -19,6 +19,8 @@
         <nav class="primary-nav" aria-label="Main navigation">
           <button class="primary-nav-button active" id="inboxNav" type="button" aria-pressed="true">Inbox</button>
           <button class="primary-nav-button" id="musicNav" type="button" aria-pressed="false">Music finder</button>
+          <button class="primary-nav-button" id="diaryNav" type="button" aria-pressed="false">Diary</button>
+          <button class="primary-nav-button" id="moodNav" type="button" aria-pressed="false">Mood tracker</button>
         </nav>
 
         <div class="inbox-sidebar" id="inboxSidebar">
@@ -124,7 +126,7 @@
           <div class="day-divider"><span>Today</span></div>
         </section>
 
-        <section class="music-view" id="musicView" aria-labelledby="musicTitle" hidden>
+        <section class="tool-view music-view" id="musicView" aria-labelledby="musicTitle" hidden>
           <div class="music-intro">
             <span class="music-eyebrow">A little soundtrack for right now</span>
             <h2 id="musicTitle">Find music for your mood</h2>
@@ -155,6 +157,99 @@
           <div class="music-results" id="musicResults" aria-live="polite">
             <p class="music-empty">Your recommendations will show up here.</p>
           </div>
+        </section>
+
+        <section class="tool-view diary-view" id="diaryView" aria-labelledby="diaryTitle" hidden>
+          <div class="tool-intro">
+            <span class="music-eyebrow">A little space for yourself</span>
+            <h2 id="diaryTitle">Your diary</h2>
+            <p>Write what’s on your mind, and optionally tag how you feel. Your entries are saved in this browser on this device.</p>
+          </div>
+          <form class="entry-form diary-form" id="diaryForm">
+            <label>
+              <span>How are you feeling? <small>Optional</small></span>
+              <select id="diaryFeeling">
+                <option value="">Skip for now</option>
+                <option>Happy</option>
+                <option>Okay</option>
+                <option>Sad</option>
+                <option>Anxious</option>
+                <option>Stressed</option>
+                <option>Angry</option>
+                <option>Tired</option>
+                <option>Hopeful</option>
+              </select>
+            </label>
+            <label class="entry-wide">
+              <span>What would you like to write about?</span>
+              <textarea id="diaryText" rows="5" maxlength="3000" placeholder="This is just for you…" required></textarea>
+            </label>
+            <button type="submit" class="music-submit">Save diary entry</button>
+          </form>
+          <section class="history-section" aria-labelledby="diaryHistoryTitle">
+            <h3 id="diaryHistoryTitle">Your entries</h3>
+            <div class="history-list" id="diaryHistory" aria-live="polite"></div>
+          </section>
+        </section>
+
+        <section class="tool-view mood-view" id="moodView" aria-labelledby="moodTitle" hidden>
+          <div class="tool-intro">
+            <span class="music-eyebrow">Check in with yourself</span>
+            <h2 id="moodTitle">Mood tracker</h2>
+            <p>Pick the feeling that fits best. The quick survey is optional, and each check-in is saved in this browser on this device.</p>
+          </div>
+          <form class="entry-form mood-form" id="moodForm">
+            <label>
+              <span>How are you feeling right now?</span>
+              <select id="moodFeeling" required>
+                <option value="" selected disabled>Choose a feeling</option>
+                <option>Happy</option>
+                <option>Okay</option>
+                <option>Sad</option>
+                <option>Anxious</option>
+                <option>Stressed</option>
+                <option>Angry</option>
+                <option>Tired</option>
+                <option>Hopeful</option>
+              </select>
+            </label>
+            <details class="optional-survey">
+              <summary>Optional quick survey</summary>
+              <div class="survey-fields">
+                <label>
+                  <span>Energy level</span>
+                  <select id="moodEnergy">
+                    <option value="">Skip</option>
+                    <option value="1">1 · Very low</option>
+                    <option value="2">2 · Low</option>
+                    <option value="3">3 · In the middle</option>
+                    <option value="4">4 · Good</option>
+                    <option value="5">5 · High</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Stress level</span>
+                  <select id="moodStress">
+                    <option value="">Skip</option>
+                    <option value="1">1 · Very low</option>
+                    <option value="2">2 · Low</option>
+                    <option value="3">3 · In the middle</option>
+                    <option value="4">4 · High</option>
+                    <option value="5">5 · Very high</option>
+                  </select>
+                </label>
+                <label class="entry-wide">
+                  <span>Anything affecting your mood?</span>
+                  <textarea id="moodNote" rows="2" maxlength="500" placeholder="Optional"></textarea>
+                </label>
+              </div>
+            </details>
+            <button type="submit" class="music-submit">Save check-in</button>
+          </form>
+          <section class="history-section" aria-labelledby="moodHistoryTitle">
+            <h3 id="moodHistoryTitle">Your mood history</h3>
+            <div class="history-list" id="moodHistory" aria-live="polite"></div>
+          </section>
         </section>
 
         <footer class="composer">

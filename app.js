@@ -15,13 +15,27 @@ const attachmentInput = document.getElementById("attachmentInput");
 const interactionNotice = document.getElementById("interactionNotice");
 const inboxNav = document.getElementById("inboxNav");
 const musicNav = document.getElementById("musicNav");
+const diaryNav = document.getElementById("diaryNav");
+const moodNav = document.getElementById("moodNav");
 const musicView = document.getElementById("musicView");
+const diaryView = document.getElementById("diaryView");
+const moodView = document.getElementById("moodView");
 const inboxTheme = document.getElementById("inboxTheme");
 const appShell = document.querySelector(".app-shell");
 const musicForm = document.getElementById("musicForm");
 const moodInput = document.getElementById("moodInput");
 const genreSelect = document.getElementById("genreSelect");
 const musicResults = document.getElementById("musicResults");
+const diaryForm = document.getElementById("diaryForm");
+const diaryFeeling = document.getElementById("diaryFeeling");
+const diaryText = document.getElementById("diaryText");
+const diaryHistory = document.getElementById("diaryHistory");
+const moodForm = document.getElementById("moodForm");
+const moodFeeling = document.getElementById("moodFeeling");
+const moodEnergy = document.getElementById("moodEnergy");
+const moodStress = document.getElementById("moodStress");
+const moodNote = document.getElementById("moodNote");
+const moodHistory = document.getElementById("moodHistory");
 
 let personality = "Grounded";
 let language = languageSelect.value;
@@ -299,6 +313,80 @@ function showNotice(message) {
   noticeTimeout = window.setTimeout(() => interactionNotice.classList.remove("visible"), 2600);
 }
 
+function loadSavedEntries(key, label) {
+  try {
+    const saved = localStorage.getItem(key);
+    const entries = saved ? JSON.parse(saved) : [];
+    if (!Array.isArray(entries) || entries.some((entry) => !entry || typeof entry !== "object" || typeof entry.createdAt !== "string")) {
+      throw new TypeError(`Invalid ${label} history format`);
+    }
+    return { entries, readable: true };
+  } catch (error) {
+    console.error(`Unable to load ${label} history`, error);
+    showNotice(`Couldn't load saved ${label} history from this browser.`);
+    return { entries: [], readable: false };
+  }
+}
+
+function saveEntries(key, entries, label) {
+  try {
+    localStorage.setItem(key, JSON.stringify(entries));
+    return true;
+  } catch (error) {
+    console.error(`Unable to save ${label} history`, error);
+    showNotice(`Couldn't save your ${label}. Check your browser storage and try again.`);
+    return false;
+  }
+}
+
+const diaryHistoryState = loadSavedEntries("unmuteens-diary-history", "diary");
+const moodHistoryState = loadSavedEntries("unmuteens-mood-history", "mood");
+
+function formatEntryDate(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString();
+}
+
+function renderDiaryHistory() {
+  if (!diaryHistoryState.entries.length) {
+    diaryHistory.innerHTML = '<p class="history-empty">Your saved diary entries will appear here.</p>';
+    return;
+  }
+  diaryHistory.innerHTML = diaryHistoryState.entries.map((entry) => `
+    <article class="history-card">
+      <div class="history-meta">
+        ${entry.feeling ? `<span class="history-tag">${escapeHtml(entry.feeling)}</span>` : ""}
+        <time>${escapeHtml(formatEntryDate(entry.createdAt))}</time>
+      </div>
+      <p class="history-entry-text">${escapeHtml(entry.text ?? "").replace(/\n/g, "<br>")}</p>
+    </article>`).join("");
+}
+
+function renderMoodHistory() {
+  if (!moodHistoryState.entries.length) {
+    moodHistory.innerHTML = '<p class="history-empty">Your check-ins will appear here.</p>';
+    return;
+  }
+  moodHistory.innerHTML = moodHistoryState.entries.map((entry) => {
+    const surveyDetails = [
+      entry.energy && `Energy: ${escapeHtml(entry.energy)}/5`,
+      entry.stress && `Stress: ${escapeHtml(entry.stress)}/5`,
+      entry.note && escapeHtml(entry.note)
+    ].filter(Boolean);
+    return `
+      <article class="history-card">
+        <div class="history-meta">
+          <span class="history-tag">${escapeHtml(entry.feeling ?? "Mood check-in")}</span>
+          <time>${escapeHtml(formatEntryDate(entry.createdAt))}</time>
+        </div>
+        ${surveyDetails.length ? `<p class="history-survey">${surveyDetails.join(" · ")}</p>` : ""}
+      </article>`;
+  }).join("");
+}
+
+renderDiaryHistory();
+renderMoodHistory();
+
 function getReplyCategory(text) {
   const lower = text.toLowerCase();
   if (/\b(suicide|kill myself|hurt myself|self-harm|end my life)\b|자살|죽고\s?싶|자해|自殺|死にたい|自分を傷つけ|自杀|想死|自残|伤害自己/.test(lower)) return "crisis";
@@ -407,26 +495,87 @@ function showMusicRecommendations(mood, genre) {
 }
 
 function switchView(view) {
-  const showMusic = view === "music";
-  chatContainer.classList.toggle("music-mode", showMusic);
-  appShell.classList.toggle("music-mode", showMusic);
-  messages.hidden = showMusic;
-  musicView.hidden = !showMusic;
-  inboxNav.classList.toggle("active", !showMusic);
-  musicNav.classList.toggle("active", showMusic);
-  inboxNav.setAttribute("aria-pressed", String(!showMusic));
-  musicNav.setAttribute("aria-pressed", String(showMusic));
-  title.textContent = showMusic ? "Music finder" : topic;
-  status.textContent = showMusic ? "Find a soundtrack for right now" : "Your support companion";
+  const isChat = view === "chat";
+  const views = {
+    chat: messages,
+    music: musicView,
+    diary: diaryView,
+    mood: moodView
+  };
+  const navigation = {
+    chat: inboxNav,
+    music: musicNav,
+    diary: diaryNav,
+    mood: moodNav
+  };
+  const headers = {
+    music: ["Music finder", "Find a soundtrack for right now"],
+    diary: ["Diary", "Saved on this device"],
+    mood: ["Mood tracker", "Your personal check-in history"]
+  };
+
+  Object.entries(views).forEach(([name, element]) => {
+    element.hidden = name !== view;
+  });
+  Object.entries(navigation).forEach(([name, button]) => {
+    button.classList.toggle("active", name === view);
+    button.setAttribute("aria-pressed", String(name === view));
+  });
+  chatContainer.classList.toggle("tool-mode", !isChat);
+  appShell.classList.toggle("tool-mode", !isChat);
+  title.textContent = isChat ? topic : headers[view][0];
+  status.textContent = isChat ? "Your support companion" : headers[view][1];
   sidebar.classList.remove("open");
   backdrop.classList.remove("open");
 }
 
 inboxNav.addEventListener("click", () => switchView("chat"));
 musicNav.addEventListener("click", () => switchView("music"));
+diaryNav.addEventListener("click", () => switchView("diary"));
+moodNav.addEventListener("click", () => switchView("mood"));
 musicForm.addEventListener("submit", (event) => {
   event.preventDefault();
   showMusicRecommendations(moodInput.value.trim(), genreSelect.value);
+});
+
+diaryForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!diaryHistoryState.readable) {
+    showNotice("Diary history couldn't be read, so nothing was changed.");
+    return;
+  }
+  const entry = {
+    createdAt: new Date().toISOString(),
+    feeling: diaryFeeling.value,
+    text: diaryText.value.trim()
+  };
+  const updatedEntries = [entry, ...diaryHistoryState.entries];
+  if (!saveEntries("unmuteens-diary-history", updatedEntries, "diary entry")) return;
+  diaryHistoryState.entries = updatedEntries;
+  renderDiaryHistory();
+  diaryForm.reset();
+  showNotice("Diary entry saved on this device.");
+});
+
+moodForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!moodHistoryState.readable) {
+    showNotice("Mood history couldn't be read, so nothing was changed.");
+    return;
+  }
+  const entry = {
+    createdAt: new Date().toISOString(),
+    feeling: moodFeeling.value,
+    energy: moodEnergy.value,
+    stress: moodStress.value,
+    note: moodNote.value.trim()
+  };
+  const updatedEntries = [entry, ...moodHistoryState.entries];
+  if (!saveEntries("unmuteens-mood-history", updatedEntries, "mood check-in")) return;
+  moodHistoryState.entries = updatedEntries;
+  renderMoodHistory();
+  moodForm.reset();
+  showNotice("Mood check-in saved on this device.");
 });
 
 const replyPlaceholders = {
