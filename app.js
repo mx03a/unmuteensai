@@ -13,9 +13,11 @@ const conversationSearch = document.getElementById("conversationSearch");
 const conversationSort = document.getElementById("conversationSort");
 const attachmentInput = document.getElementById("attachmentInput");
 const interactionNotice = document.getElementById("interactionNotice");
-const chatTab = document.getElementById("chatTab");
-const musicTab = document.getElementById("musicTab");
+const inboxNav = document.getElementById("inboxNav");
+const musicNav = document.getElementById("musicNav");
 const musicView = document.getElementById("musicView");
+const inboxTheme = document.getElementById("inboxTheme");
+const appShell = document.querySelector(".app-shell");
 const musicForm = document.getElementById("musicForm");
 const moodInput = document.getElementById("moodInput");
 const genreSelect = document.getElementById("genreSelect");
@@ -152,6 +154,83 @@ const localizedReplies = {
   }
 };
 
+const localizedAdvice = {
+  ko: {
+    distress: "지금은 천천히 숨을 몇 번 쉬고, 믿을 수 있는 사람에게 힘든 하루라고 알려줘도 좋아.",
+    school: "먼저 해야 할 일을 적고, 가장 작은 것부터 10분만 해보자. 필요하면 선생님이나 믿을 수 있는 어른에게 도움을 요청해도 괜찮아.",
+    friends: "안전하다고 느껴지면 “그때 나는 ___하게 느꼈어”라고 말하고 차분히 이야기해 보자.",
+    general: "오늘 네가 바꿀 수 있는 작은 일 하나와 도움을 청할 수 있는 사람 한 명을 떠올려 보자."
+  },
+  ja: {
+    distress: "まずゆっくり何度か息をして、信頼できる人に「今日はつらい」と伝えてみてもいいよ。",
+    school: "まずやることを書き出して、一番小さなものを10分だけやってみよう。必要なら先生や信頼できる大人に相談してね。",
+    friends: "安全だと感じるなら、「あのとき、私は___と感じた」と伝えて、落ち着いて話し合ってみよう。",
+    general: "今日、自分で変えられる小さなことを一つ、助けを頼める人を一人考えてみよう。"
+  },
+  zh: {
+    distress: "现在可以先慢慢深呼吸几次，也可以告诉一个你信任的人：今天过得很难。",
+    school: "先把要做的事写下来，从最小的一项开始做10分钟。需要的话，可以向老师或信任的大人求助。",
+    friends: "如果你觉得安全，可以试着说：“那件事让我觉得___”，然后找个平静的时候聊聊。",
+    general: "想一想今天有哪一件小事是你能掌控的，以及可以向谁求助。"
+  }
+};
+
+const englishFollowUps = {
+  distress: [
+    "Another option: name what you’re feeling, then ask yourself what might make it even one point easier. You could also text someone you trust.",
+    "If everything feels loud right now, take a short break somewhere calm and try a few slow breaths. You don’t have to solve it all at once.",
+    "Try grounding yourself by noticing five things you see, four things you feel, and three things you hear. If this keeps weighing on you, tell a trusted person."
+  ],
+  school: [
+    "Try breaking the assignment into three tiny steps and doing only the first one for 10 minutes. If a deadline feels impossible, ask your teacher what options you have.",
+    "Put your next deadlines in order, then start with the one that matters soonest. A classmate, teacher, or trusted adult can help you make a plan.",
+    "Instead of tackling everything, choose one specific question to ask your teacher or classmate. Getting unstuck on one part is progress."
+  ],
+  friends: [
+    "Before replying, think about what you want to happen next. If it feels safe, send a calm message about how the situation affected you.",
+    "You could write down what happened and what you wish your friend understood. That can make a conversation feel clearer when you’re both calm.",
+    "If this keeps happening or you feel unsafe, involve a trusted adult—you shouldn’t have to manage it alone."
+  ],
+  general: [
+    "A useful next step is to separate what you can control from what you can’t, then choose one small action for today.",
+    "You could talk it through with someone you trust and ask for the kind of help you want—listening, advice, or help making a plan.",
+    "Try writing down the next small thing you can do, even if it’s just taking a break or asking someone to sit with you."
+  ]
+};
+
+const localizedFollowUps = {
+  ko: {
+    distress: ["다른 방법으로는, 지금 느끼는 감정을 말로 적고 조금이라도 나아지게 할 수 있는 일을 하나 골라 보자. 믿을 수 있는 사람에게 문자해도 좋아.", "마음이 너무 복잡하면 잠깐 조용한 곳에서 쉬고 천천히 숨을 쉬어 보자. 한 번에 전부 해결할 필요는 없어."],
+    school: ["과제를 아주 작은 세 단계로 나누고 첫 단계만 10분 해보자. 마감이 어렵다면 선생님께 가능한 방법을 물어봐도 좋아.", "가까운 마감부터 정리하고 하나씩 시작해 보자. 친구나 선생님, 믿을 수 있는 어른에게 계획을 같이 세워 달라고 해도 돼."],
+    friends: ["답장하기 전에 네가 바라는 결과가 뭔지 생각해 보자. 안전하다고 느껴지면 차분하게 네 마음을 전해도 좋아.", "무슨 일이 있었는지와 친구가 알아줬으면 하는 점을 적어 보면 대화가 더 쉬워질 수 있어."],
+    general: ["네가 바꿀 수 있는 것과 없는 것을 나눠 보고, 오늘 할 수 있는 작은 일 하나를 골라 보자.", "믿을 수 있는 사람에게 이야기하고, 그냥 들어주길 바라는지 계획을 같이 세우길 바라는지 말해도 좋아."]
+  },
+  ja: {
+    distress: ["別の方法として、今の気持ちに名前をつけて、少し楽になることを一つ考えてみよう。信頼できる人にメッセージしてもいいよ。", "頭の中がいっぱいなら、静かな場所で少し休んでゆっくり息をしてみて。一度に全部解決しなくて大丈夫。"],
+    school: ["課題を小さな三つの段階に分けて、最初の一つだけ10分やってみよう。締め切りが厳しそうなら先生に相談してね。", "近い締め切りから整理して、一つずつ取り組もう。友達や先生、信頼できる大人に計画を手伝ってもらってもいいよ。"],
+    friends: ["返事をする前に、どうなってほしいか考えてみよう。安全だと感じるなら、落ち着いて自分の気持ちを伝えてみて。", "何があったか、相手に分かってほしいことを書き出すと、話し合いやすくなるよ。"],
+    general: ["自分で変えられることと変えられないことを分けて、今日できる小さな行動を一つ選んでみよう。", "信頼できる人に話して、ただ聞いてほしいのか、一緒に計画を立てたいのか伝えてみてもいいよ。"]
+  },
+  zh: {
+    distress: ["也可以试着给现在的感受起个名字，再想一件能让情况稍微好一点的事。给信任的人发条消息也可以。", "如果脑子里很乱，先去安静的地方休息一下，慢慢呼吸。你不需要一次解决所有事情。"],
+    school: ["把作业拆成三个很小的步骤，只做第一步10分钟。如果截止时间让你很担心，可以问老师有没有别的安排。", "先按截止时间整理任务，一件一件来。也可以请同学、老师或信任的大人一起帮你计划。"],
+    friends: ["回复之前，先想想你希望事情接下来怎样。如果你觉得安全，可以平静地告诉对方这件事让你有什么感受。", "把发生的事和你希望朋友理解的内容写下来，之后沟通可能会更容易。"],
+    general: ["试着分清哪些事是你能决定的，然后为今天选一个很小的行动。", "找一个你信任的人聊聊，也可以告诉对方你希望他们倾听，还是陪你一起想办法。"]
+  }
+};
+
+const availableThemes = new Set(["gray", "ocean", "lavender", "sage"]);
+const savedTheme = localStorage.getItem("unmuteens-inbox-theme");
+if (availableThemes.has(savedTheme)) {
+  document.documentElement.dataset.theme = savedTheme;
+  inboxTheme.value = savedTheme;
+}
+
+inboxTheme.addEventListener("change", () => {
+  document.documentElement.dataset.theme = inboxTheme.value;
+  localStorage.setItem("unmuteens-inbox-theme", inboxTheme.value);
+});
+
 function escapeHtml(value) {
   const element = document.createElement("span");
   element.textContent = value;
@@ -239,16 +318,25 @@ function addTyping() {
 }
 
 function makeReply(text) {
+  const category = getReplyCategory(text);
+  const previousAssistantReplies = (conversationHistory.get(topic) ?? [])
+    .filter((message) => message.sender === "assistant").length;
+
+  if (category === "crisis") {
+    return language === "en" ? "That sounds really heavy, and I’m glad you told me. If you feel like you might hurt yourself or you’re in immediate danger, please get near a trusted adult now and contact local emergency services or a crisis line. Are you somewhere safe right now?" : localizedReplies[language].crisis;
+  }
+
+  if (previousAssistantReplies > 1) {
+    const followUps = language === "en" ? englishFollowUps : localizedFollowUps[language];
+    const options = followUps[category];
+    return options[(previousAssistantReplies - 2) % options.length];
+  }
+
   if (language !== "en") {
-    const category = getReplyCategory(text);
-    if (category === "crisis") return localizedReplies[language].crisis;
-    return localizedReplies[language][category][personality];
+    return `${localizedReplies[language][category][personality]}\n\n${localizedAdvice[language][category]}`;
   }
 
   const lower = text.toLowerCase();
-  if (/\b(suicide|kill myself|hurt myself|self-harm|end my life)\b/.test(lower)) {
-    return "That sounds really heavy, and I’m glad you told me. If you feel like you might hurt yourself or you’re in immediate danger, please get near a trusted adult now and contact local emergency services or a crisis line. Are you somewhere safe right now?";
-  }
   if (/\b(sad|depressed|anxiety|worried|panic|lonely|overwhelmed)\b/.test(lower)) {
     const replies = {
       Grounded: "Oh, that sounds like a lot to carry. Want to tell me what happened today?",
@@ -256,7 +344,7 @@ function makeReply(text) {
       Straightforward: "I’m sorry it’s hitting this hard. Do you want to vent, or would it help to figure out one next step?",
       Encouraging: "Oof, that’s a lot. You don’t have to sort it all out at once. What’s one small thing that might help right now?"
     };
-    return replies[personality];
+    return `${replies[personality]}\n\nFor right now, try taking one slow breath and telling someone you trust that you’re having a hard time.`;
   }
   if (/\b(school|teacher|class|grade|exam|test)\b/.test(lower)) {
     const replies = {
@@ -265,7 +353,7 @@ function makeReply(text) {
       Straightforward: "That sounds stressful. What’s the deadline or situation we need to deal with first?",
       Encouraging: "It makes sense that this feels big right now. We can take it one piece at a time—what’s first on your mind?"
     };
-    return replies[personality];
+    return `${replies[personality]}\n\nA small first step: write down the next deadline, then pick one task you can work on for 10 minutes. If you’re stuck, ask a teacher or trusted adult for help.`;
   }
   if (/\b(friend|friends|friendship)\b/.test(lower)) {
     const replies = {
@@ -274,7 +362,7 @@ function makeReply(text) {
       Straightforward: "That sounds messy. What do you want to happen next, and what’s in your control?",
       Encouraging: "Friendship bumps can make you second-guess everything. You’re not wrong for feeling off—what happened?"
     };
-    return replies[personality];
+    return `${replies[personality]}\n\nIf it feels safe, you could say, “I felt ___ when ___ happened,” and ask to talk it through when you’re both calm.`;
   }
   const replies = {
     Grounded: "I’m with you. What part of this is taking up the most space in your head right now?",
@@ -282,7 +370,7 @@ function makeReply(text) {
     Straightforward: "Okay, let’s untangle it together. What happened first?",
     Encouraging: "I’m glad you reached out. Even a small step counts—what would feel a tiny bit easier right now?"
   };
-  return replies[personality];
+  return `${replies[personality]}\n\nTry naming one small thing you can control today, and one person you could ask for support.`;
 }
 
 function getMoodCategory(mood) {
@@ -321,18 +409,21 @@ function showMusicRecommendations(mood, genre) {
 function switchView(view) {
   const showMusic = view === "music";
   chatContainer.classList.toggle("music-mode", showMusic);
+  appShell.classList.toggle("music-mode", showMusic);
   messages.hidden = showMusic;
   musicView.hidden = !showMusic;
-  chatTab.classList.toggle("active", !showMusic);
-  musicTab.classList.toggle("active", showMusic);
-  chatTab.setAttribute("aria-pressed", String(!showMusic));
-  musicTab.setAttribute("aria-pressed", String(showMusic));
+  inboxNav.classList.toggle("active", !showMusic);
+  musicNav.classList.toggle("active", showMusic);
+  inboxNav.setAttribute("aria-pressed", String(!showMusic));
+  musicNav.setAttribute("aria-pressed", String(showMusic));
   title.textContent = showMusic ? "Music finder" : topic;
   status.textContent = showMusic ? "Find a soundtrack for right now" : "Your support companion";
+  sidebar.classList.remove("open");
+  backdrop.classList.remove("open");
 }
 
-chatTab.addEventListener("click", () => switchView("chat"));
-musicTab.addEventListener("click", () => switchView("music"));
+inboxNav.addEventListener("click", () => switchView("chat"));
+musicNav.addEventListener("click", () => switchView("music"));
 musicForm.addEventListener("submit", (event) => {
   event.preventDefault();
   showMusicRecommendations(moodInput.value.trim(), genreSelect.value);

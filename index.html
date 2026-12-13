@@ -16,63 +16,80 @@
           <span>unmuteensai</span>
         </a>
 
-        <label class="conversation-search">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
-          <input id="conversationSearch" type="search" placeholder="Search conversations" aria-label="Search conversations" />
-        </label>
-
-        <div class="conversation-heading">
-          <span>Conversations</span>
-          <button class="new-chat" id="newChat" aria-label="Start a new chat" title="Start a new chat">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-          </button>
-        </div>
-
-        <label class="conversation-sort">
-          <span class="sr-only">Sort conversations</span>
-          <select id="conversationSort" aria-label="Sort conversations">
-            <option value="recent">Latest first</option>
-            <option value="az">A–Z</option>
-          </select>
-        </label>
-
-        <nav class="topic-nav" id="conversationList" aria-label="Conversations">
-          <button class="topic active" data-topic="School" data-preview="What’s been going on at school lately?">
-            <span class="topic-icon">S</span>
-            <span class="conversation-copy"><strong>School</strong><small>What’s been going on at school lately?</small></span>
-            <time>Now</time>
-          </button>
-          <button class="topic" data-topic="Friends" data-preview="What has been happening with your friends?">
-            <span class="topic-icon">F</span>
-            <span class="conversation-copy"><strong>Friends</strong><small>What has been happening with your friends?</small></span>
-            <time>Today</time>
-          </button>
-          <button class="topic" data-topic="Relationships" data-preview="What would you like support with?">
-            <span class="topic-icon">R</span>
-            <span class="conversation-copy"><strong>Relationships</strong><small>What would you like support with?</small></span>
-            <time>Today</time>
-          </button>
-          <button class="topic" data-topic="Sports" data-preview="Sports, your team, or anything else.">
-            <span class="topic-icon">S</span>
-            <span class="conversation-copy"><strong>Sports</strong><small>Sports, your team, or anything else.</small></span>
-            <time>Yesterday</time>
-          </button>
-          <button class="topic" data-topic="Homework" data-preview="What’s feeling hardest right now?">
-            <span class="topic-icon">H</span>
-            <span class="conversation-copy"><strong>Homework</strong><small>What’s feeling hardest right now?</small></span>
-            <time>Yesterday</time>
-          </button>
-          <button class="topic" data-topic="Music" data-preview="What’s on your mind about music?">
-            <span class="topic-icon">M</span>
-            <span class="conversation-copy"><strong>Music</strong><small>What’s on your mind about music?</small></span>
-            <time>Mon</time>
-          </button>
-          <button class="topic" data-topic="Something else" data-preview="What would feel helpful to talk about?">
-            <span class="topic-icon">…</span>
-            <span class="conversation-copy"><strong>Something else</strong><small>What would feel helpful to talk about?</small></span>
-            <time>Mon</time>
-          </button>
+        <nav class="primary-nav" aria-label="Main navigation">
+          <button class="primary-nav-button active" id="inboxNav" type="button" aria-pressed="true">Inbox</button>
+          <button class="primary-nav-button" id="musicNav" type="button" aria-pressed="false">Music finder</button>
         </nav>
+
+        <div class="inbox-sidebar" id="inboxSidebar">
+          <label class="conversation-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+            <input id="conversationSearch" type="search" placeholder="Search conversations" aria-label="Search conversations" />
+          </label>
+
+          <div class="conversation-heading">
+            <span>Conversations</span>
+            <button class="new-chat" id="newChat" aria-label="Start a new chat" title="Start a new chat">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
+
+          <label class="conversation-sort">
+            <span class="sr-only">Sort conversations</span>
+            <select id="conversationSort" aria-label="Sort conversations">
+              <option value="recent">Latest first</option>
+              <option value="az">A–Z</option>
+            </select>
+          </label>
+
+          <label class="inbox-theme-control">
+            <span>Inbox theme</span>
+            <select id="inboxTheme" aria-label="Inbox theme">
+              <option value="gray">Soft gray</option>
+              <option value="ocean">Ocean blue</option>
+              <option value="lavender">Lavender</option>
+              <option value="sage">Sage green</option>
+            </select>
+          </label>
+
+          <nav class="topic-nav" id="conversationList" aria-label="Conversations">
+            <button class="topic active" data-topic="School" data-preview="What’s been going on at school lately?">
+              <span class="topic-icon">S</span>
+              <span class="conversation-copy"><strong>School</strong><small>What’s been going on at school lately?</small></span>
+              <time>Now</time>
+            </button>
+            <button class="topic" data-topic="Friends" data-preview="What has been happening with your friends?">
+              <span class="topic-icon">F</span>
+              <span class="conversation-copy"><strong>Friends</strong><small>What has been happening with your friends?</small></span>
+              <time>Today</time>
+            </button>
+            <button class="topic" data-topic="Relationships" data-preview="What would you like support with?">
+              <span class="topic-icon">R</span>
+              <span class="conversation-copy"><strong>Relationships</strong><small>What would you like support with?</small></span>
+              <time>Today</time>
+            </button>
+            <button class="topic" data-topic="Sports" data-preview="Sports, your team, or anything else.">
+              <span class="topic-icon">S</span>
+              <span class="conversation-copy"><strong>Sports</strong><small>Sports, your team, or anything else.</small></span>
+              <time>Yesterday</time>
+            </button>
+            <button class="topic" data-topic="Homework" data-preview="What’s feeling hardest right now?">
+              <span class="topic-icon">H</span>
+              <span class="conversation-copy"><strong>Homework</strong><small>What’s feeling hardest right now?</small></span>
+              <time>Yesterday</time>
+            </button>
+            <button class="topic" data-topic="Music" data-preview="What’s on your mind about music?">
+              <span class="topic-icon">M</span>
+              <span class="conversation-copy"><strong>Music</strong><small>What’s on your mind about music?</small></span>
+              <time>Mon</time>
+            </button>
+            <button class="topic" data-topic="Something else" data-preview="What would feel helpful to talk about?">
+              <span class="topic-icon">…</span>
+              <span class="conversation-copy"><strong>Something else</strong><small>What would feel helpful to talk about?</small></span>
+              <time>Mon</time>
+            </button>
+          </nav>
+        </div>
       </aside>
 
       <main class="chat">
@@ -102,11 +119,6 @@
             <svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>
           </button>
         </header>
-
-        <div class="chat-tabs" role="group" aria-label="Choose a view">
-          <button type="button" class="chat-tab active" id="chatTab" aria-pressed="true" aria-controls="messages">Chat</button>
-          <button type="button" class="chat-tab" id="musicTab" aria-pressed="false" aria-controls="musicView">Music finder</button>
-        </div>
 
         <section class="messages" id="messages" aria-live="polite">
           <div class="day-divider"><span>Today</span></div>
