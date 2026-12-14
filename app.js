@@ -36,12 +36,178 @@ const moodEnergy = document.getElementById("moodEnergy");
 const moodStress = document.getElementById("moodStress");
 const moodNote = document.getElementById("moodNote");
 const moodHistory = document.getElementById("moodHistory");
+const emojiButton = document.getElementById("emojiButton");
+const emojiPicker = document.getElementById("emojiPicker");
+const emojiSearch = document.getElementById("emojiSearch");
+const emojiTone = document.getElementById("emojiTone");
+const emojiCategoriesElement = document.getElementById("emojiCategories");
+const emojiGrid = document.getElementById("emojiGrid");
 
 let personality = "Grounded";
 let language = languageSelect.value;
 let topic = "School";
 let selectedAttachment = null;
 let noticeTimeout;
+let activeEmojiCategory = "smileys";
+let recentEmojis = [];
+
+const emojiCategories = [
+  {
+    id: "smileys",
+    label: "Smileys",
+    icon: "😀",
+    items: [
+      ["😀", "grinning face"], ["😃", "smiling face with big eyes"], ["😄", "smiling face"], ["😁", "beaming face"], ["😆", "grinning squinting face"], ["😅", "smiling face with sweat"], ["🤣", "rolling on the floor laughing"], ["😂", "face with tears of joy"], ["🙂", "slightly smiling face"], ["🙃", "upside down face"], ["😉", "winking face"], ["😊", "smiling face with smiling eyes"], ["😇", "smiling face with halo"], ["🥰", "smiling face with hearts"], ["😍", "heart eyes"], ["🤩", "star struck"], ["😘", "face blowing a kiss"], ["😋", "face savoring food"], ["😛", "face with tongue"], ["😜", "winking face with tongue"], ["🤪", "zany face"], ["😎", "sunglasses face"], ["🥳", "partying face"], ["😭", "loudly crying face"], ["🥹", "face holding back tears"], ["😢", "crying face"], ["☹️", "frowning face"], ["🙁", "slightly frowning face"], ["😕", "confused face"], ["😔", "pensive face"], ["😞", "disappointed face"], ["😣", "persevering face"], ["😖", "confounded face"], ["😫", "tired face"], ["😩", "weary face"], ["🥺", "pleading face"], ["😟", "worried face"], ["😥", "sad but relieved face"], ["😰", "anxious face with sweat"], ["😨", "fearful face"], ["😱", "face screaming in fear"], ["😤", "face with steam from nose"], ["😠", "angry face"], ["😡", "enraged face"], ["🤯", "exploding head"], ["😳", "flushed face"], ["🥵", "hot face"], ["🥶", "cold face"], ["😶", "face without mouth"], ["🤔", "thinking face"], ["🫡", "saluting face"], ["🤫", "shushing face"], ["🤗", "hugging face"], ["🤭", "face with hand over mouth"], ["🫢", "face with open eyes and hand over mouth"], ["🫣", "face with peeking eye"], ["😴", "sleeping face"], ["🥱", "yawning face"], ["🤒", "face with thermometer"], ["🤕", "face with head bandage"], ["🤧", "sneezing face"], ["😷", "face with medical mask"], ["🤮", "face vomiting"], ["👻", "ghost"], ["💀", "skull"], ["🤖", "robot"]
+    ]
+  },
+  {
+    id: "people",
+    label: "People",
+    icon: "👋",
+    items: [
+      ["👋", "waving hand", true], ["🤚", "raised back of hand", true], ["🖐️", "hand with fingers splayed", true], ["✋", "raised hand", true], ["🖖", "vulcan salute", true], ["👌", "OK hand", true], ["🤌", "pinched fingers", true], ["🤏", "pinching hand", true], ["✌️", "victory hand", true], ["🤞", "crossed fingers", true], ["🤟", "love you gesture", true], ["🤘", "sign of the horns", true], ["🤙", "call me hand", true], ["👈", "backhand index pointing left", true], ["👉", "backhand index pointing right", true], ["👆", "backhand index pointing up", true], ["👇", "backhand index pointing down", true], ["☝️", "index pointing up", true], ["👍", "thumbs up", true], ["👎", "thumbs down", true], ["✊", "raised fist", true], ["👊", "oncoming fist", true], ["👏", "clapping hands", true], ["🙌", "raising hands", true], ["🫶", "heart hands", true], ["🙏", "folded hands", true], ["💪", "flexed biceps", true], ["🦵", "leg", true], ["🦶", "foot", true], ["👶", "baby", true], ["🧒", "child", true], ["👦", "boy", true], ["👧", "girl", true], ["🧑", "person", true], ["👨", "man", true], ["👩", "woman", true], ["🧔", "person with beard", true], ["🧓", "older person", true], ["👴", "old man", true], ["👵", "old woman", true], ["🧘", "person in lotus position", true], ["🧍", "person standing", true], ["🧎", "person kneeling", true], ["🏃", "person running", true], ["🚶", "person walking", true], ["💃", "woman dancing", true], ["🕺", "man dancing", true], ["🧑‍🎤", "singer"], ["🧑‍🎨", "artist"], ["🧑‍🍳", "cook"], ["🧑‍🎓", "student"], ["🧑‍🚀", "astronaut"]
+    ]
+  },
+  {
+    id: "animals",
+    label: "Animals",
+    icon: "🐻",
+    items: [
+      ["🐶", "dog face"], ["🐱", "cat face"], ["🐭", "mouse face"], ["🐹", "hamster"], ["🐰", "rabbit face"], ["🦊", "fox"], ["🐻", "bear"], ["🐼", "panda"], ["🐨", "koala"], ["🐯", "tiger face"], ["🦁", "lion"], ["🐮", "cow face"], ["🐷", "pig face"], ["🐸", "frog"], ["🐵", "monkey face"], ["🙈", "see no evil monkey"], ["🙉", "hear no evil monkey"], ["🙊", "speak no evil monkey"], ["🐔", "chicken"], ["🐧", "penguin"], ["🐦", "bird"], ["🦆", "duck"], ["🦉", "owl"], ["🦄", "unicorn"], ["🐝", "honeybee"], ["🦋", "butterfly"], ["🐌", "snail"], ["🐞", "lady beetle"], ["🐢", "turtle"], ["🐍", "snake"], ["🦖", "T-Rex"], ["🐙", "octopus"], ["🦀", "crab"], ["🐬", "dolphin"], ["🐳", "spouting whale"], ["🦈", "shark"], ["🐟", "fish"], ["🦭", "seal"], ["🐾", "paw prints"], ["🌸", "cherry blossom"], ["🌻", "sunflower"], ["🌈", "rainbow"], ["🌙", "crescent moon"], ["⭐", "star"], ["✨", "sparkles"]
+    ]
+  },
+  {
+    id: "food",
+    label: "Food",
+    icon: "🍕",
+    items: [
+      ["🍏", "green apple"], ["🍎", "red apple"], ["🍐", "pear"], ["🍊", "orange"], ["🍋", "lemon"], ["🍌", "banana"], ["🍉", "watermelon"], ["🍇", "grapes"], ["🍓", "strawberry"], ["🫐", "blueberries"], ["🍒", "cherries"], ["🍑", "peach"], ["🥭", "mango"], ["🍍", "pineapple"], ["🥑", "avocado"], ["🍕", "pizza"], ["🍔", "hamburger"], ["🍟", "french fries"], ["🌭", "hot dog"], ["🍿", "popcorn"], ["🥗", "green salad"], ["🍜", "steaming bowl"], ["🍣", "sushi"], ["🍩", "doughnut"], ["🍪", "cookie"], ["🎂", "birthday cake"], ["🍫", "chocolate bar"], ["🍦", "soft ice cream"], ["🧋", "bubble tea"], ["☕", "hot beverage"], ["🧃", "beverage box"], ["🥤", "cup with straw"]
+    ]
+  },
+  {
+    id: "activities",
+    label: "Activities",
+    icon: "⚽",
+    items: [
+      ["⚽", "soccer ball"], ["🏀", "basketball"], ["🏈", "american football"], ["⚾", "baseball"], ["🎾", "tennis"], ["🏐", "volleyball"], ["🏉", "rugby football"], ["🥏", "flying disc"], ["🎱", "pool 8 ball"], ["🏓", "ping pong"], ["🏸", "badminton"], ["🥊", "boxing glove"], ["⛸️", "ice skate"], ["🎣", "fishing pole"], ["🎮", "video game"], ["🕹️", "joystick"], ["🎲", "game die"], ["♟️", "chess pawn"], ["🎯", "bullseye"], ["🎨", "artist palette"], ["🎭", "performing arts"], ["🎤", "microphone"], ["🎧", "headphone"], ["🎸", "guitar"], ["🎹", "musical keyboard"], ["🎬", "clapper board"], ["🎼", "musical score"], ["🎹", "piano"], ["🏆", "trophy"], ["🥇", "gold medal"], ["🎉", "party popper"], ["🎊", "confetti ball"]
+    ]
+  },
+  {
+    id: "travel",
+    label: "Travel",
+    icon: "🚗",
+    items: [
+      ["🚗", "car"], ["🚕", "taxi"], ["🚌", "bus"], ["🚎", "trolleybus"], ["🏎️", "racing car"], ["🚓", "police car"], ["🚑", "ambulance"], ["🚒", "fire engine"], ["🚲", "bicycle"], ["🛴", "kick scooter"], ["🚂", "locomotive"], ["✈️", "airplane"], ["🚀", "rocket"], ["🛸", "flying saucer"], ["🚁", "helicopter"], ["⛵", "sailboat"], ["🚢", "ship"], ["🏠", "house"], ["🏫", "school"], ["🏥", "hospital"], ["🏖️", "beach with umbrella"], ["⛰️", "mountain"], ["🏕️", "camping"], ["🌋", "volcano"], ["🗽", "statue of liberty"], ["🗼", "tokyo tower"], ["🌍", "globe europe africa"], ["🌎", "globe americas"], ["🧳", "luggage"], ["🗺️", "world map"]
+    ]
+  },
+  {
+    id: "symbols",
+    label: "Symbols",
+    icon: "💖",
+    items: [
+      ["❤️", "red heart"], ["🧡", "orange heart"], ["💛", "yellow heart"], ["💚", "green heart"], ["💙", "blue heart"], ["💜", "purple heart"], ["🖤", "black heart"], ["🤍", "white heart"], ["🤎", "brown heart"], ["💔", "broken heart"], ["💕", "two hearts"], ["💞", "revolving hearts"], ["💓", "beating heart"], ["💗", "growing heart"], ["💖", "sparkling heart"], ["💘", "heart with arrow"], ["💝", "heart with ribbon"], ["💟", "heart decoration"], ["❣️", "heart exclamation"], ["💌", "love letter"], ["💬", "speech balloon"], ["💭", "thought balloon"], ["💯", "hundred points"], ["✅", "check mark button"], ["❌", "cross mark"], ["⚠️", "warning"], ["♻️", "recycling symbol"], ["☮️", "peace symbol"], ["🔔", "bell"], ["🎵", "musical note"], ["🔒", "locked"], ["🔑", "key"]
+    ]
+  }
+];
+
+try {
+  const savedRecentEmojis = JSON.parse(localStorage.getItem("unmuteens-recent-emojis") ?? "[]");
+  if (Array.isArray(savedRecentEmojis)) {
+    recentEmojis = savedRecentEmojis
+      .filter((item) => item && typeof item.emoji === "string" && typeof item.label === "string")
+      .slice(0, 24);
+  }
+} catch (error) {
+  console.error("Unable to load recent emojis", error);
+}
+
+function getEmojiTone(baseEmoji, supportsSkinTone) {
+  return supportsSkinTone && emojiTone.value ? `${baseEmoji}${emojiTone.value}` : baseEmoji;
+}
+
+function renderEmojiCategories() {
+  emojiCategoriesElement.replaceChildren();
+  const recentCategory = {
+    id: "recent",
+    label: "Recently used",
+    icon: "◷",
+    items: recentEmojis.map(({ emoji, label }) => [emoji, label, false])
+  };
+  [recentCategory, ...emojiCategories].forEach((category) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "emoji-category";
+    button.textContent = category.icon;
+    button.title = category.label;
+    button.setAttribute("aria-label", category.label);
+    button.setAttribute("aria-pressed", String(category.id === activeEmojiCategory));
+    button.addEventListener("click", () => {
+      activeEmojiCategory = category.id;
+      emojiSearch.value = "";
+      renderEmojiPicker();
+    });
+    emojiCategoriesElement.append(button);
+  });
+}
+
+function renderEmojiPicker() {
+  const query = emojiSearch.value.trim().toLowerCase();
+  const category = emojiCategories.find((item) => item.id === activeEmojiCategory);
+  const recentCategory = {
+    id: "recent",
+    items: recentEmojis.map(({ emoji, label }) => [emoji, label, false])
+  };
+  const entries = query
+    ? emojiCategories.flatMap((item) => item.items)
+      .filter(([, label]) => label.toLowerCase().includes(query))
+    : activeEmojiCategory === "recent"
+      ? recentCategory.items
+      : category?.items ?? [];
+
+  renderEmojiCategories();
+  emojiGrid.replaceChildren();
+  if (!entries.length) {
+    const empty = document.createElement("p");
+    empty.className = "emoji-empty";
+    empty.textContent = query ? "No emoji found. Try another search." : "Your recently used emoji will show up here.";
+    emojiGrid.append(empty);
+    return;
+  }
+
+  entries.forEach(([baseEmoji, label, supportsSkinTone = false]) => {
+    const emoji = getEmojiTone(baseEmoji, supportsSkinTone);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "emoji-choice";
+    button.textContent = emoji;
+    button.title = label;
+    button.setAttribute("aria-label", `${label}: ${emoji}`);
+    button.addEventListener("click", () => insertEmoji(emoji, label));
+    emojiGrid.append(button);
+  });
+}
+
+function insertEmoji(emoji, label) {
+  const start = input.selectionStart;
+  const end = input.selectionEnd;
+  input.value = `${input.value.slice(0, start)}${emoji}${input.value.slice(end)}`;
+  input.focus();
+  const cursor = start + emoji.length;
+  input.setSelectionRange(cursor, cursor);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+
+  recentEmojis = [{ emoji, label }, ...recentEmojis.filter((item) => item.emoji !== emoji)].slice(0, 24);
+  try {
+    localStorage.setItem("unmuteens-recent-emojis", JSON.stringify(recentEmojis));
+  } catch (error) {
+    console.error("Unable to save recent emojis", error);
+  }
+  renderEmojiPicker();
+  emojiPicker.hidden = true;
+  emojiButton.setAttribute("aria-expanded", "false");
+}
+
+renderEmojiPicker();
 
 const topicPrompts = {
   School: "What’s been going on at school lately?",
@@ -670,14 +836,34 @@ attachmentInput.addEventListener("change", () => {
   if (selectedAttachment) showNotice(`Attached ${selectedAttachment.name}`);
 });
 
-document.getElementById("emojiButton").addEventListener("click", () => {
-  const emoji = "🙂";
-  const start = input.selectionStart;
-  const end = input.selectionEnd;
-  input.value = `${input.value.slice(0, start)}${emoji}${input.value.slice(end)}`;
-  input.focus();
-  input.setSelectionRange(start + emoji.length, start + emoji.length);
-  input.dispatchEvent(new Event("input"));
+emojiButton.addEventListener("click", () => {
+  const isOpening = emojiPicker.hidden;
+  emojiPicker.hidden = !isOpening;
+  emojiButton.setAttribute("aria-expanded", String(isOpening));
+  if (isOpening) {
+    emojiSearch.value = "";
+    activeEmojiCategory = "smileys";
+    renderEmojiPicker();
+    emojiSearch.focus();
+  }
+});
+
+emojiSearch.addEventListener("input", renderEmojiPicker);
+emojiTone.addEventListener("change", renderEmojiPicker);
+
+document.addEventListener("click", (event) => {
+  if (!emojiPicker.hidden && !emojiPicker.contains(event.target) && !emojiButton.contains(event.target)) {
+    emojiPicker.hidden = true;
+    emojiButton.setAttribute("aria-expanded", "false");
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !emojiPicker.hidden) {
+    emojiPicker.hidden = true;
+    emojiButton.setAttribute("aria-expanded", "false");
+    emojiButton.focus();
+  }
 });
 
 document.getElementById("viewProfile").addEventListener("click", openPanel);

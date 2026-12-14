@@ -257,12 +257,33 @@
             <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
             <span>Private in this prototype · For a crisis, contact local emergency services</span>
           </div>
+          <section class="emoji-picker" id="emojiPicker" aria-label="Emoji picker" hidden>
+            <label class="emoji-search">
+              <span class="sr-only">Search emoji</span>
+              <input id="emojiSearch" type="search" placeholder="Search emoji" autocomplete="off" />
+            </label>
+            <div class="emoji-picker-toolbar">
+              <nav class="emoji-categories" id="emojiCategories" aria-label="Emoji categories"></nav>
+              <label class="emoji-tone-control">
+                <span class="sr-only">Emoji skin tone</span>
+                <select id="emojiTone" aria-label="Emoji skin tone">
+                  <option value="">Default tone</option>
+                  <option value="🏻">Light tone</option>
+                  <option value="🏼">Medium-light tone</option>
+                  <option value="🏽">Medium tone</option>
+                  <option value="🏾">Medium-dark tone</option>
+                  <option value="🏿">Dark tone</option>
+                </select>
+              </label>
+            </div>
+            <div class="emoji-grid" id="emojiGrid" role="group" aria-label="Available emoji"></div>
+          </section>
           <form id="chatForm">
             <button type="button" class="add-button" aria-label="Add attachment">
               <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
             </button>
             <input id="attachmentInput" type="file" hidden />
-            <button type="button" class="emoji-button" id="emojiButton" aria-label="Insert a smile">
+            <button type="button" class="emoji-button" id="emojiButton" aria-label="Choose emoji" aria-expanded="false" aria-controls="emojiPicker">
               <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>
             </button>
             <textarea id="messageInput" rows="1" maxlength="1000" placeholder="Write what’s on your mind…"></textarea>
