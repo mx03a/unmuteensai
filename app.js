@@ -36,12 +36,26 @@ const moodEnergy = document.getElementById("moodEnergy");
 const moodStress = document.getElementById("moodStress");
 const moodNote = document.getElementById("moodNote");
 const moodHistory = document.getElementById("moodHistory");
+const chatPrivacyNote = document.getElementById("chatPrivacyNote");
 const emojiButton = document.getElementById("emojiButton");
 const emojiPicker = document.getElementById("emojiPicker");
 const emojiSearch = document.getElementById("emojiSearch");
 const emojiTone = document.getElementById("emojiTone");
 const emojiCategoriesElement = document.getElementById("emojiCategories");
 const emojiGrid = document.getElementById("emojiGrid");
+const accountButton = document.getElementById("accountButton");
+const accountDialog = document.getElementById("accountDialog");
+const accountForm = document.getElementById("accountForm");
+const accountTitle = document.getElementById("accountTitle");
+const accountMessage = document.getElementById("accountMessage");
+const accountEmail = document.getElementById("accountEmail");
+const accountEmailLabel = document.getElementById("accountEmailLabel");
+const accountPassword = document.getElementById("accountPassword");
+const accountPasswordLabel = document.getElementById("accountPasswordLabel");
+const accountSubmit = document.getElementById("accountSubmit");
+const accountModeToggle = document.getElementById("accountModeToggle");
+const accountUsageElement = document.getElementById("accountUsage");
+const accountSignOut = document.getElementById("accountSignOut");
 
 let personality = "Grounded";
 let language = languageSelect.value;
@@ -50,6 +64,22 @@ let selectedAttachment = null;
 let noticeTimeout;
 let activeEmojiCategory = "smileys";
 let recentEmojis = [];
+let chatBusy = false;
+let accountSession = null;
+let accountMode = "signin";
+let accountUsage = null;
+let accountBusy = false;
+
+const publicConfig = window.UNMUTEENS_CONFIG ?? {};
+const chatApiUrl = typeof publicConfig.chatApiUrl === "string" ? publicConfig.chatApiUrl.trim().replace(/\/+$/, "") : "";
+const supabaseUrl = typeof publicConfig.supabaseUrl === "string" ? publicConfig.supabaseUrl.trim().replace(/\/+$/, "") : "";
+const supabaseAnonKey = typeof publicConfig.supabaseAnonKey === "string" ? publicConfig.supabaseAnonKey.trim() : "";
+const hasAccountConfig = Boolean(chatApiUrl && supabaseUrl && supabaseAnonKey);
+const hasPartialAccountConfig = Boolean(chatApiUrl || supabaseUrl || supabaseAnonKey);
+const accountStorageKey = "unmuteens-account-session";
+chatPrivacyNote.textContent = hasAccountConfig
+  ? "Messages and attached photos go to Cloudflare AI for replies and aren’t saved in this app’s server database. Avoid identifying details."
+  : "Offline demo · messages stay in this browser session. Connect AI services for real conversations.";
 
 const emojiCategories = [
   {
@@ -479,6 +509,270 @@ function showNotice(message) {
   noticeTimeout = window.setTimeout(() => interactionNotice.classList.remove("visible"), 2600);
 }
 
+function setAccountMessage(message, isError = false) {
+  accountMessage.textContent = message;
+  accountMessage.classList.toggle("error", isError);
+}
+
+function updateChatStatus() {
+  if (!hasAccountConfig) {
+    status.textContent = "Offline preview · AI setup needed";
+  } else if (accountSession) {
+    const remaining = accountUsage?.aiRepliesRemaining;
+    status.textContent = Number.isInteger(remaining)
+      ? `AI companion · ${remaining} free replies today`
+      : "AI companion · daily free limit";
+  } else {
+    status.textContent = "Sign in to chat · 10 free AI replies daily";
+  }
+}
+
+function updateAccountUI() {
+  accountButton.textContent = accountSession ? "Account" : hasAccountConfig ? "Sign in" : "Setup";
+  accountSignOut.hidden = !accountSession;
+  accountUsageElement.hidden = !accountSession;
+  accountEmailLabel.hidden = !hasAccountConfig && !accountSession;
+  accountPasswordLabel.hidden = !hasAccountConfig || Boolean(accountSession);
+  accountEmail.disabled = Boolean(accountSession);
+  accountPassword.hidden = Boolean(accountSession);
+  accountSubmit.hidden = !hasAccountConfig || Boolean(accountSession);
+  accountModeToggle.hidden = !hasAccountConfig || Boolean(accountSession);
+  if (accountSession) {
+    accountTitle.textContent = "Your account";
+    accountEmail.value = accountSession.user?.email ?? "";
+    accountUsageElement.textContent = accountUsage
+      ? `${accountUsage.aiRepliesRemaining} of 10 free AI replies left today · ${accountUsage.photoUploadsRemaining} of 3 photo uploads left this week.`
+      : "Loading your free usage allowance…";
+  } else {
+    accountTitle.textContent = !hasAccountConfig
+      ? "Connect chat services"
+      : accountMode === "signup" ? "Create an account" : "Sign in to chat";
+    accountSubmit.textContent = accountMode === "signup" ? "Create account" : "Sign in";
+    accountModeToggle.textContent = accountMode === "signup" ? "Already have an account? Sign in" : "New here? Create an account";
+    accountEmail.value = "";
+    accountPassword.value = "";
+  }
+  updateChatStatus();
+}
+
+async function parseJsonResponse(response) {
+  let payload;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error("invalid_response");
+  }
+  if (!response.ok) {
+    const error = new Error(payload.code ?? payload.error ?? payload.msg ?? "request_failed");
+    error.usage = payload.usage;
+    throw error;
+  }
+  return payload;
+}
+
+async function supabaseAuthRequest(path, { body, token } = {}) {
+  const headers = {
+    apikey: supabaseAnonKey,
+    "Content-Type": "application/json"
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const response = await fetch(`${supabaseUrl}/auth/v1/${path}`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body ?? {})
+  });
+  if (response.status === 204) return null;
+  return parseJsonResponse(response);
+}
+
+function persistAccountSession(session) {
+  if (!session?.access_token || !session?.refresh_token) throw new Error("missing_session");
+  const expiresAt = session.expires_at
+    ? session.expires_at * 1000
+    : Date.now() + (session.expires_in ?? 3600) * 1000;
+  accountSession = {
+    access_token: session.access_token,
+    refresh_token: session.refresh_token,
+    expires_at: expiresAt,
+    user: session.user
+  };
+  localStorage.setItem(accountStorageKey, JSON.stringify(accountSession));
+  updateAccountUI();
+}
+
+function readAuthCallback() {
+  const callback = new URLSearchParams(window.location.hash.slice(1));
+  const accessToken = callback.get("access_token");
+  const refreshToken = callback.get("refresh_token");
+  if (!accessToken || !refreshToken) return false;
+
+  const expiresIn = Number(callback.get("expires_in")) || 3600;
+  persistAccountSession({
+    access_token: accessToken,
+    refresh_token: refreshToken,
+    expires_in: expiresIn
+  });
+  window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+  return true;
+}
+
+async function refreshAccountSession() {
+  if (!accountSession?.refresh_token) throw new Error("session_expired");
+  const refreshed = await supabaseAuthRequest("token?grant_type=refresh_token", {
+    body: { refresh_token: accountSession.refresh_token }
+  });
+  persistAccountSession(refreshed);
+}
+
+async function chatServiceRequest(path, { method = "GET", body } = {}) {
+  if (!accountSession?.access_token) throw new Error("sign_in_required");
+  if (accountSession.expires_at <= Date.now() + 30000) await refreshAccountSession();
+
+  const request = () => fetch(`${chatApiUrl}/api/${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${accountSession.access_token}`,
+      ...(body ? { "Content-Type": "application/json" } : {})
+    },
+    ...(body ? { body: JSON.stringify(body) } : {})
+  });
+
+  let response = await request();
+  if (response.status === 401 && accountSession.refresh_token) {
+    await refreshAccountSession();
+    response = await request();
+  }
+  return parseJsonResponse(response);
+}
+
+async function refreshAccountUsage() {
+  accountUsage = await chatServiceRequest("usage");
+  updateAccountUI();
+}
+
+function describeAuthError(error) {
+  const code = error instanceof Error ? error.message : "";
+  if (code === "invalid_credentials") return "That email or password doesn’t match. Try again.";
+  if (code === "email_not_confirmed") return "Please confirm your email before signing in.";
+  if (code === "weak_password") return "Choose a stronger password with at least 8 characters.";
+  if (code === "user_already_exists") return "An account with that email already exists. Try signing in.";
+  if (code === "daily_limit_reached") return "You’ve used today’s 10 free AI replies. Your allowance resets tomorrow; premium isn’t set up yet.";
+  if (code === "weekly_photo_limit_reached") return "You’ve used this week’s 3 free photo uploads. The allowance resets next week.";
+  if (code === "rate_limited") return "Too many requests right now. Please wait a minute and try again.";
+  if (code === "ai_unavailable" || code === "empty_ai_response") return "The AI service is temporarily unavailable. Your reply wasn’t generated; please try again.";
+  if (code === "invalid_photo") return "That photo couldn’t be read. Choose a JPG, PNG, or WebP under 5 MB.";
+  if (code === "service_not_configured" || code === "usage_unavailable") return "The chat service isn’t fully set up yet. Please try again later.";
+  if (!hasAccountConfig) return "Account and AI setup isn’t finished yet. Real AI chat will be available after setup.";
+  return "Couldn’t connect to the account or chat service. Please check the setup and try again.";
+}
+
+function openAccountDialog() {
+  setAccountMessage(hasAccountConfig
+    ? accountSession ? "Your account and free usage allowance." : "Sign in for 10 free AI replies per day and 3 photo uploads per week."
+    : "Accounts and real AI replies aren’t connected yet. Setup instructions are in cloudflare/SETUP.md.");
+  updateAccountUI();
+  if (!accountDialog.open) accountDialog.showModal();
+}
+
+async function restoreAccountSession() {
+  try {
+    readAuthCallback();
+    const saved = localStorage.getItem(accountStorageKey);
+    if (!saved) {
+      updateAccountUI();
+      return;
+    }
+    accountSession = JSON.parse(saved);
+    if (!accountSession?.access_token || !accountSession?.refresh_token) {
+      throw new Error("invalid_session");
+    }
+    if (accountSession.expires_at <= Date.now() + 30000) await refreshAccountSession();
+    if (!accountSession.user?.email && supabaseUrl && supabaseAnonKey) {
+      const response = await fetch(`${supabaseUrl}/auth/v1/user`, {
+        headers: {
+          apikey: supabaseAnonKey,
+          Authorization: `Bearer ${accountSession.access_token}`
+        }
+      });
+      if (!response.ok) throw new Error("session_expired");
+      accountSession.user = await response.json();
+      localStorage.setItem(accountStorageKey, JSON.stringify(accountSession));
+    }
+    await refreshAccountUsage();
+  } catch (error) {
+    console.error("Unable to restore account session", error);
+    accountSession = null;
+    accountUsage = null;
+    localStorage.removeItem(accountStorageKey);
+    updateAccountUI();
+  }
+}
+
+accountButton.addEventListener("click", openAccountDialog);
+document.getElementById("closeAccount").addEventListener("click", () => accountDialog.close());
+accountDialog.addEventListener("click", (event) => {
+  if (event.target === accountDialog) accountDialog.close();
+});
+
+accountModeToggle.addEventListener("click", () => {
+  accountMode = accountMode === "signin" ? "signup" : "signin";
+  setAccountMessage(accountMode === "signup"
+    ? "Create an account for 10 free AI replies per day and 3 photo uploads per week."
+    : "Sign in to use your daily AI replies.");
+  updateAccountUI();
+});
+
+accountForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!hasAccountConfig) {
+    setAccountMessage(describeAuthError(new Error("not_configured")), true);
+    return;
+  }
+  if (accountBusy) return;
+  accountBusy = true;
+  accountSubmit.disabled = true;
+  setAccountMessage(accountMode === "signup" ? "Creating your account…" : "Signing in…");
+  try {
+    const path = accountMode === "signup" ? "signup" : "token?grant_type=password";
+    const session = await supabaseAuthRequest(path, {
+      body: { email: accountEmail.value.trim(), password: accountPassword.value }
+    });
+    if (!session.access_token) {
+      setAccountMessage("Check your email for a confirmation link, then return here to sign in.");
+      return;
+    }
+    persistAccountSession(session);
+    await refreshAccountUsage();
+    accountDialog.close();
+    showNotice("You’re signed in. Your daily AI reply allowance is ready.");
+  } catch (error) {
+    console.error("Account request failed", error);
+    setAccountMessage(describeAuthError(error), true);
+  } finally {
+    accountBusy = false;
+    accountSubmit.disabled = false;
+  }
+});
+
+accountSignOut.addEventListener("click", async () => {
+  if (accountSession?.access_token && supabaseUrl && supabaseAnonKey) {
+    try {
+      await supabaseAuthRequest("logout", { token: accountSession.access_token });
+    } catch (error) {
+      console.error("Remote sign out failed", error);
+    }
+  }
+  accountSession = null;
+  accountUsage = null;
+  localStorage.removeItem(accountStorageKey);
+  accountMode = "signin";
+  updateAccountUI();
+  setAccountMessage("You’ve signed out.");
+});
+
+updateAccountUI();
+restoreAccountSession();
+
 function loadSavedEntries(key, label) {
   try {
     const saved = localStorage.getItem(key);
@@ -763,33 +1057,125 @@ languageSelect.addEventListener("change", () => {
   showNotice(languageNotices[language]);
 });
 
-form.addEventListener("submit", (event) => {
+async function fileToBase64(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return btoa(binary);
+}
+
+form.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (chatBusy) return;
   const typedMessage = input.value.trim();
-  const text = [typedMessage, selectedAttachment && `📎 ${selectedAttachment.name}`]
+  if (selectedAttachment && selectedAttachment.size > 5_000_000) {
+    showNotice("Photos must be smaller than 5 MB.");
+    return;
+  }
+  const messageContent = typedMessage || (selectedAttachment ? "Please look at this photo and help me understand it." : "");
+  const text = [typedMessage, selectedAttachment && "📷 Photo attached"]
     .filter(Boolean)
     .join("\n");
   if (!text) return;
 
+  if (!hasAccountConfig && !hasPartialAccountConfig) {
+    addMessage(text, "user");
+    const reply = makeReply(messageContent);
+    input.value = "";
+    input.style.height = "40px";
+    selectedAttachment = null;
+    attachmentInput.value = "";
+    const typing = addTyping();
+    showNotice("Offline demo replies · connect the account and AI services for real conversations.");
+    window.setTimeout(() => {
+      typing.remove();
+      addMessage(reply, "assistant");
+    }, 650);
+    return;
+  }
+  if (!hasAccountConfig) {
+    showNotice("Account setup is incomplete. Check chat-config.js and cloudflare/SETUP.md.");
+    return;
+  }
+  if (!accountSession) {
+    showNotice("Sign in to start your AI chat.");
+    openAccountDialog();
+    return;
+  }
+
+  chatBusy = true;
+  document.getElementById("sendButton").disabled = true;
   addMessage(text, "user");
   const replyTopic = topic;
-  const reply = makeReply(typedMessage || "I attached a file");
+  const history = (conversationHistory.get(replyTopic) ?? []).slice(-12).map(({ text: messageText, sender }) => ({
+    role: sender === "assistant" ? "assistant" : "user",
+    content: sender === "user" && selectedAttachment && messageText.endsWith("📷 Photo attached")
+      ? messageContent
+      : messageText
+  }));
+  const typing = addTyping();
   input.value = "";
   input.style.height = "40px";
-  selectedAttachment = null;
-  attachmentInput.value = "";
-  const typing = addTyping();
-  window.setTimeout(() => {
+  try {
+    const photo = selectedAttachment ? {
+      mimeType: selectedAttachment.type,
+      data: await fileToBase64(selectedAttachment)
+    } : null;
+    const response = await chatServiceRequest("chat", {
+      method: "POST",
+      body: {
+        messages: history,
+        photo,
+        language,
+        topic: replyTopic,
+        personality
+      }
+    });
     typing.remove();
+    if (response.usage) {
+      accountUsage = response.usage;
+      updateAccountUI();
+    }
+    selectedAttachment = null;
+    attachmentInput.value = "";
     if (topic === replyTopic) {
-      addMessage(reply, "assistant");
+      addMessage(response.reply, "assistant");
     } else {
       const history = conversationHistory.get(replyTopic) ?? [];
-      history.push({ text: reply, sender: "assistant" });
+      history.push({ text: response.reply, sender: "assistant" });
       conversationHistory.set(replyTopic, history);
-      updateConversationPreview(reply, replyTopic);
+      updateConversationPreview(response.reply, replyTopic);
     }
-  }, 650);
+  } catch (error) {
+    console.error("Chat request failed", error);
+    typing.remove();
+    if (error.usage) {
+      accountUsage = error.usage;
+      updateAccountUI();
+    }
+    const currentHistory = conversationHistory.get(replyTopic) ?? [];
+    if (currentHistory.at(-1)?.sender === "user") currentHistory.pop();
+    conversationHistory.set(replyTopic, currentHistory);
+    const priorMessage = currentHistory.at(-1)?.text ?? topicPrompts[replyTopic];
+    updateConversationPreview(priorMessage, replyTopic);
+    if (topic === replyTopic) renderConversation();
+    input.value = typedMessage;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    showNotice(describeAuthError(error));
+    if (error.message === "unauthorized") {
+      accountSession = null;
+      accountUsage = null;
+      localStorage.removeItem(accountStorageKey);
+      updateAccountUI();
+      openAccountDialog();
+    }
+  } finally {
+    chatBusy = false;
+    document.getElementById("sendButton").disabled = false;
+  }
 });
 
 input.addEventListener("keydown", (event) => {
@@ -833,7 +1219,20 @@ document.getElementById("newChat").addEventListener("click", () => {
 document.querySelector(".add-button").addEventListener("click", () => attachmentInput.click());
 attachmentInput.addEventListener("change", () => {
   selectedAttachment = attachmentInput.files?.[0] ?? null;
-  if (selectedAttachment) showNotice(`Attached ${selectedAttachment.name}`);
+  if (!selectedAttachment) return;
+  if (!["image/jpeg", "image/png", "image/webp"].includes(selectedAttachment.type)) {
+    selectedAttachment = null;
+    attachmentInput.value = "";
+    showNotice("Choose a JPG, PNG, or WebP photo.");
+    return;
+  }
+  if (selectedAttachment.size > 5_000_000) {
+    selectedAttachment = null;
+    attachmentInput.value = "";
+    showNotice("Photos must be smaller than 5 MB.");
+    return;
+  }
+  showNotice("Photo ready · the weekly upload limit is checked when you send.");
 });
 
 emojiButton.addEventListener("click", () => {
@@ -852,7 +1251,8 @@ emojiSearch.addEventListener("input", renderEmojiPicker);
 emojiTone.addEventListener("change", renderEmojiPicker);
 
 document.addEventListener("click", (event) => {
-  if (!emojiPicker.hidden && !emojiPicker.contains(event.target) && !emojiButton.contains(event.target)) {
+  const clickPath = event.composedPath();
+  if (!emojiPicker.hidden && !clickPath.includes(emojiPicker) && !clickPath.includes(emojiButton)) {
     emojiPicker.hidden = true;
     emojiButton.setAttribute("aria-expanded", "false");
   }
